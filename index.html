@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>持仓仪表盘 · 2026-06-27</title>
+<style>
+  :root {
+    --bg: #0a0e14; --card-bg: #141b22; --border: #1e2a36; --text: #b8c5d4;
+    --text-dim: #5c6e82; --red: #ff6b6b; --green: #3dd68c; --blue: #4a9eff;
+    --yellow: #f0c040; --purple: #b388ff; --orange: #ff9f43;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:-apple-system,BlinkMacSystemFont,"SF Mono","Menlo",monospace; background:var(--bg); color:var(--text); padding:20px; line-height:1.6; max-width:1500px; margin:0 auto; }
+
+  .header { display:flex; justify-content:space-between; align-items:flex-end; padding:24px 0 20px; border-bottom:1px solid var(--border); margin-bottom:24px; flex-wrap:wrap; gap:16px; }
+  .header h1 { font-size:26px; color:#fff; letter-spacing:2px; }
+  .header .date { font-size:12px; color:var(--text-dim); letter-spacing:3px; }
+
+  .kpi-row { display:grid; grid-template-columns:repeat(6,1fr); gap:12px; margin-bottom:24px; }
+  @media(max-width:1000px){.kpi-row{grid-template-columns:repeat(3,1fr)}}
+  @media(max-width:600px){.kpi-row{grid-template-columns:repeat(2,1fr)}}
+  .kpi { background:var(--card-bg); border:1px solid var(--border); border-radius:10px; padding:16px; }
+  .kpi .label { font-size:10px; color:var(--text-dim); text-transform:uppercase; letter-spacing:2px; margin-bottom:4px; }
+  .kpi .value { font-size:24px; font-weight:800; color:#fff; }
+  .kpi .sub { font-size:11px; margin-top:2px; }
+
+  .section-title { font-size:15px; font-weight:700; color:#fff; letter-spacing:2px; margin:30px 0 14px; padding-bottom:8px; border-bottom:1px solid var(--border); }
+
+  /* alloc bar */
+  .alloc-wrap { display:flex; flex-direction:column; gap:10px; margin-bottom:24px; }
+  .alloc-row { display:flex; align-items:center; gap:12px; }
+  .alloc-label { width:130px; font-size:13px; color:#fff; font-weight:600; text-align:right; flex-shrink:0; }
+  .alloc-track { flex:1; height:20px; background:rgba(255,255,255,0.04); border-radius:4px; overflow:hidden; position:relative; }
+  .alloc-fill { height:100%; border-radius:4px; display:flex; align-items:center; padding-left:10px; font-size:10px; font-weight:700; color:#000; }
+  .alloc-target { position:absolute; top:-2px; height:24px; width:2px; background:#fff; border-radius:1px; opacity:0.6; }
+  .alloc-pct { width:55px; font-size:13px; font-weight:800; flex-shrink:0; }
+
+  /* quad */
+  .quad-split { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:24px; }
+  @media(max-width:900px){.quad-split{grid-template-columns:1fr}}
+  .quad-card { background:var(--card-bg); border:1px solid var(--border); border-radius:10px; padding:20px; position:relative; }
+  .quad-card::before { content:""; position:absolute; top:0; left:0; width:100%; height:3px; border-radius:10px 10px 0 0; }
+  .qc-blue::before  { background:var(--blue); }
+  .qc-yellow::before{ background:var(--yellow); }
+  .qc-green::before { background:var(--green); }
+  .qc-purple::before{ background:var(--purple); }
+  .qc-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; }
+  .qc-title { font-size:16px; font-weight:700; color:#fff; }
+  .qc-gap { font-size:11px; margin-top:2px; }
+  .qc-pct { font-size:28px; font-weight:800; }
+
+  .mini-table { width:100%; border-collapse:collapse; font-size:12px; }
+  .mini-table th { text-align:left; font-size:10px; color:var(--text-dim); letter-spacing:1px; padding:4px 6px; border-bottom:1px solid var(--border); }
+  .mini-table td { padding:5px 6px; border-bottom:1px solid rgba(255,255,255,0.03); }
+  .mini-table .n { color:#fff; font-weight:600; }
+  .mini-table .c { color:var(--text-dim); font-size:10px; }
+  .mini-table .up { color:var(--red); }
+  .mini-table .dn { color:var(--green); }
+  .mini-table .etf-tag { font-size:9px; color:var(--text-dim); background:rgba(255,255,255,0.05); padding:1px 5px; border-radius:3px; margin-left:4px; }
+
+  /* master table */
+  .master-table { width:100%; border-collapse:collapse; font-size:13px; margin-bottom:24px; }
+  .master-table th { text-align:left; font-size:10px; color:var(--text-dim); letter-spacing:2px; padding:10px 10px; border-bottom:1px solid var(--border); background:rgba(255,255,255,0.02); }
+  .master-table td { padding:10px 10px; border-bottom:1px solid rgba(255,255,255,0.04); }
+  .master-table tr:hover { background:rgba(255,255,255,0.02); }
+  .master-table .name { color:#fff; font-weight:700; }
+  .master-table .code { color:var(--text-dim); font-size:11px; }
+  .master-table .pnl-up { color:var(--red); font-weight:600; }
+  .master-table .pnl-dn { color:var(--green); font-weight:600; }
+  .quad-tag { font-size:10px; padding:2px 8px; border-radius:10px; font-weight:600; white-space:nowrap; }
+  .qtag-blue   { color:var(--blue);   background:rgba(74,158,255,0.12); }
+  .qtag-yellow { color:var(--yellow); background:rgba(240,192,64,0.12); }
+  .qtag-green  { color:var(--green);  background:rgba(61,214,140,0.12); }
+  .qtag-purple { color:var(--purple); background:rgba(179,136,255,0.12); }
+  .qtag-gray   { color:var(--text-dim);background:rgba(255,255,255,0.05); }
+
+  .bar-cell { width:120px; }
+  .bar-track { height:6px; background:rgba(255,255,255,0.06); border-radius:3px; overflow:hidden; }
+  .bar-fill { height:100%; border-radius:3px; }
+  .bar-fill.red  { background:var(--red); }
+  .bar-fill.green{ background:var(--green); }
+
+  .alerts { margin-bottom:24px; }
+  .alert { padding:10px 16px; border-radius:8px; margin-bottom:8px; font-size:13px; border:1px solid; display:flex; align-items:center; gap:10px; }
+  .alert.red  { background:rgba(255,107,107,0.08); border-color:rgba(255,107,107,0.25); color:var(--red); }
+  .alert.amber{ background:rgba(255,159,67,0.08); border-color:rgba(255,159,67,0.25); color:var(--orange); }
+  .alert.green2{ background:rgba(61,214,140,0.06); border-color:rgba(61,214,140,0.2); color:var(--green); }
+  .alert-icon { font-size:18px; flex-shrink:0; }
+
+  /* ETF reclass note */
+  .reclass-box { background:var(--card-bg); border:1px solid var(--border); border-radius:8px; padding:14px 18px; margin-bottom:20px; font-size:12px; }
+  .reclass-box .arrow { color:var(--text-dim); margin:0 6px; }
+  .reclass-box .dest { color:var(--yellow); font-weight:600; }
+
+  .footer { text-align:center; padding:30px; font-size:11px; color:var(--text-dim); border-top:1px solid var(--border); margin-top:30px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>持仓仪表盘</h1>
+    <div class="date">2026-06-27 · 12 项持仓</div>
+  </div>
+</div>
+
+<!-- ═══ KPI ═══ -->
+<div class="kpi-row">
+  <div class="kpi"><div class="label">总市值</div><div class="value" style="color:#fff;">271,686</div><div class="sub" style="color:var(--text-dim);">含现金约 309,800</div></div>
+  <div class="kpi"><div class="label">当日盈亏</div><div class="value red">-7,844</div><div class="sub red">-2.81%</div></div>
+  <div class="kpi"><div class="label">上涨 / 下跌</div><div class="value" style="color:#fff;">3 <span style="font-size:14px;color:var(--text-dim);">/</span> 9</div><div class="sub" style="color:var(--text-dim);">盈 3 · 亏 9</div></div>
+  <div class="kpi"><div class="label">最大盈利</div><div class="value green">+780</div><div class="sub" style="color:var(--green);">彤程新材 +10.0%</div></div>
+  <div class="kpi"><div class="label">最大亏损</div><div class="value red">-3,096</div><div class="sub red">东山精密 -5.6%</div></div>
+  <div class="kpi"><div class="label">最大仓位</div><div class="value" style="color:var(--purple);">24.8%</div><div class="sub" style="color:var(--text-dim);">兆易创新</div></div>
+</div>
+
+<!-- ═══ ETF 归类说明 ═══ -->
+<div class="section-title">ETF 归类映射</div>
+<div class="reclass-box">
+  <table style="width:100%; border-collapse:collapse; font-size:12px;">
+    <tr>
+      <td style="padding:6px 10px;"><span class="name">通信ETF华夏</span> <span class="code">515880</span></td>
+      <td style="color:var(--text-dim); padding:6px 10px;">持仓：中际旭创/新易盛/天孚通信/亨通光电 →</td>
+      <td style="padding:6px 10px;"><span class="quad-tag qtag-yellow">光产业链</span></td>
+    </tr>
+    <tr>
+      <td style="padding:6px 10px;"><span class="name">创业板人工智能ETF</span> <span class="code">159819</span></td>
+      <td style="color:var(--text-dim); padding:6px 10px;">持仓：光模块/AI芯片/AI应用权重最高 →</td>
+      <td style="padding:6px 10px;"><span class="quad-tag qtag-yellow">光产业链</span></td>
+    </tr>
+    <tr>
+      <td style="padding:6px 10px;"><span class="name">科创芯片ETF嘉实</span> <span class="code">588200</span></td>
+      <td style="color:var(--text-dim); padding:6px 10px;">持仓：中芯/华虹/寒武纪/设备/材料 →</td>
+      <td style="padding:6px 10px;"><span class="quad-tag qtag-blue">半导体全链</span></td>
+    </tr>
+    <tr>
+      <td style="padding:6px 10px;"><span class="name">中证500ETF广发</span> <span class="code">510510</span></td>
+      <td style="color:var(--text-dim); padding:6px 10px;">持仓：500只中盘股，行业分散 →</td>
+      <td style="padding:6px 10px;"><span class="quad-tag qtag-gray">宽基调仓</span></td>
+    </tr>
+  </table>
+</div>
+
+<!-- ═══ 四象限仓位分布 ═══ -->
+<div class="section-title">四象限仓位 vs 目标（ETF 已归类）</div>
+<div class="alloc-wrap">
+  <div class="alloc-row">
+    <div class="alloc-label">半导体全链</div>
+    <div class="alloc-track" style="position:relative;">
+      <div class="alloc-fill" style="background:var(--blue); width:12.8%;"></div>
+      <div class="alloc-target" style="left:45%;"></div>
+    </div>
+    <div class="alloc-pct" style="color:var(--orange);">12.8% <span style="font-size:10px;color:var(--text-dim);">/ 45%</span></div>
+  </div>
+  <div class="alloc-row">
+    <div class="alloc-label">光产业链</div>
+    <div class="alloc-track" style="position:relative;">
+      <div class="alloc-fill" style="background:var(--yellow); width:23.4%;"></div>
+      <div class="alloc-target" style="left:25%;"></div>
+    </div>
+    <div class="alloc-pct" style="color:var(--green);">23.4% <span style="font-size:10px;color:var(--text-dim);">/ 25%</span></div>
+  </div>
+  <div class="alloc-row">
+    <div class="alloc-label">PCB / 基材</div>
+    <div class="alloc-track" style="position:relative;">
+      <div class="alloc-fill" style="background:var(--green); width:21.6%;"></div>
+      <div class="alloc-target" style="left:20%;"></div>
+    </div>
+    <div class="alloc-pct" style="color:var(--green);">21.6% <span style="font-size:10px;color:var(--text-dim);">/ 20%</span></div>
+  </div>
+  <div class="alloc-row">
+    <div class="alloc-label">存储芯片</div>
+    <div class="alloc-track" style="position:relative;">
+      <div class="alloc-fill" style="background:var(--purple); width:24.8%;"></div>
+      <div class="alloc-target" style="left:10%;"></div>
+    </div>
+    <div class="alloc-pct" style="color:var(--red);">24.8% <span style="font-size:10px;color:var(--text-dim);">/ 10%</span></div>
+  </div>
+  <div class="alloc-row">
+    <div class="alloc-label" style="color:var(--text-dim);">宽基调仓</div>
+    <div class="alloc-track" style="position:relative;">
+      <div class="alloc-fill" style="background:rgba(255,255,255,0.12); width:5.1%;"></div>
+    </div>
+    <div class="alloc-pct" style="color:var(--text-dim);">5.1%</div>
+  </div>
+  <div style="text-align:right; font-size:11px; color:var(--text-dim); margin-top:2px;">现金 12.3% &nbsp;|&nbsp; 合计 100%</div>
+</div>
+
+<!-- ═══ 四象限卡片 ═══ -->
+<div class="section-title">四象限明细</div>
+<div class="quad-split">
+
+  <!-- 半导体全链 -->
+  <div class="quad-card qc-blue">
+    <div class="qc-header">
+      <div>
+        <div class="qc-title">半导体全链</div>
+        <div class="qc-gap" style="color:var(--orange);">低配：12.8% / 目标 45% &nbsp;差 -32.2%</div>
+      </div>
+      <div class="qc-pct" style="color:var(--orange);">12.8%</div>
+    </div>
+    <table class="mini-table">
+      <thead><tr><th>标的</th><th>市值</th><th>仓位</th><th>当日</th></tr></thead>
+      <tbody>
+        <tr><td><span class="n">科创芯片ETF嘉实</span><span class="etf-tag">ETF</span> <span class="c">588200</span></td><td>18,845</td><td>6.1%</td><td class="dn">-1.4%</td></tr>
+        <tr><td><span class="n">有研新材</span> <span class="c">600206</span></td><td>12,152</td><td>3.9%</td><td class="up">+6.6%</td></tr>
+        <tr><td><span class="n">彤程新材</span> <span class="c">603650</span></td><td>8,583</td><td>2.8%</td><td class="up">+10.0%</td></tr>
+      </tbody>
+    </table>
+    <div style="margin-top:10px; font-size:11px; color:var(--text-dim);">
+      建议补：北方华创(设备) + 圣邦股份(设计) + 鼎龙股份(材料)
+    </div>
+  </div>
+
+  <!-- 光产业链 -->
+  <div class="quad-card qc-yellow">
+    <div class="qc-header">
+      <div>
+        <div class="qc-title">光产业链</div>
+        <div class="qc-gap" style="color:var(--green);">接近目标：23.4% / 目标 25%</div>
+      </div>
+      <div class="qc-pct" style="color:var(--green);">23.4%</div>
+    </div>
+    <table class="mini-table">
+      <thead><tr><th>标的</th><th>市值</th><th>仓位</th><th>当日</th></tr></thead>
+      <tbody>
+        <tr><td><span class="n">光迅科技</span> <span class="c">002281</span></td><td>24,034</td><td>7.7%</td><td class="dn">-8.1%</td></tr>
+        <tr><td><span class="n">永鼎股份</span> <span class="c">600105</span></td><td>13,142</td><td>4.2%</td><td class="dn">-7.8%</td></tr>
+        <tr><td><span class="n">创业板人工智能ETF</span><span class="etf-tag">ETF</span> <span class="c">159819</span></td><td>12,298</td><td>4.0%</td><td class="dn">-5.1%</td></tr>
+        <tr><td><span class="n">通信ETF华夏</span><span class="etf-tag">ETF</span> <span class="c">515880</span></td><td>11,959</td><td>3.9%</td><td class="dn">-5.6%</td></tr>
+        <tr><td><span class="n">亨通光电</span> <span class="c">600487</span></td><td>11,054</td><td>3.6%</td><td class="dn">-9.9%</td></tr>
+      </tbody>
+    </table>
+    <div style="margin-top:10px; font-size:11px; color:var(--text-dim);">
+      5只中4只ETF/个股重叠，建议精简：清永鼎，亨通+光迅+1只ETF即可
+    </div>
+  </div>
+
+  <!-- PCB -->
+  <div class="quad-card qc-green">
+    <div class="qc-header">
+      <div>
+        <div class="qc-title">PCB / 基材</div>
+        <div class="qc-gap" style="color:var(--green);">接近目标：21.6% / 目标 20%</div>
+      </div>
+      <div class="qc-pct" style="color:var(--green);">21.6%</div>
+    </div>
+    <table class="mini-table">
+      <thead><tr><th>标的</th><th>市值</th><th>仓位</th><th>当日</th></tr></thead>
+      <tbody>
+        <tr><td><span class="n">东山精密</span> <span class="c">002384</span></td><td>52,064</td><td>16.8%</td><td class="dn">-5.6%</td></tr>
+        <tr><td><span class="n">中国巨石</span> <span class="c">600176</span></td><td>14,824</td><td>4.8%</td><td class="up">+4.7%</td></tr>
+      </tbody>
+    </table>
+    <div style="margin-top:10px; font-size:11px; color:var(--text-dim);">
+      东山占比过高(16.8%)，建议降仓换沪电股份/生益科技
+    </div>
+  </div>
+
+  <!-- 存储 -->
+  <div class="quad-card qc-purple">
+    <div class="qc-header">
+      <div>
+        <div class="qc-title">存储芯片</div>
+        <div class="qc-gap" style="color:var(--red);">严重超配：24.8% / 目标 10% &nbsp;超 +14.8%</div>
+      </div>
+      <div class="qc-pct" style="color:var(--red);">24.8%</div>
+    </div>
+    <table class="mini-table">
+      <thead><tr><th>标的</th><th>市值</th><th>仓位</th><th>当日</th></tr></thead>
+      <tbody>
+        <tr><td><span class="n">兆易创新</span> <span class="c">603986</span></td><td>77,000</td><td>24.8%</td><td class="dn">-0.7%</td></tr>
+      </tbody>
+    </table>
+    <div style="margin-top:10px; font-size:11px; color:var(--red);">
+      单一标的占1/4仓位！建议降到15%以下，分散到江波龙/北京君正
+    </div>
+  </div>
+
+  <!-- 宽基 -->
+  <div class="quad-card" style="border-color:rgba(255,255,255,0.08);">
+    <div class="qc-header">
+      <div>
+        <div class="qc-title" style="color:var(--text-dim);">宽基调仓</div>
+        <div class="qc-gap" style="color:var(--text-dim);">未纳入四象限框架 &nbsp;5.1%</div>
+      </div>
+      <div class="qc-pct" style="color:var(--text-dim);">5.1%</div>
+    </div>
+    <table class="mini-table">
+      <thead><tr><th>标的</th><th>市值</th><th>仓位</th><th>当日</th></tr></thead>
+      <tbody>
+        <tr><td><span class="n">中证500ETF广发</span><span class="etf-tag">宽基</span> <span class="c">510510</span></td><td>15,730</td><td>5.1%</td><td class="dn">-2.2%</td></tr>
+      </tbody>
+    </table>
+    <div style="margin-top:10px; font-size:11px; color:var(--text-dim);">
+      中盘风格底仓，与半导体赛道不相关，保留作为组合稳定器
+    </div>
+  </div>
+</div>
+
+<!-- ═══ 全部持仓 ═══ -->
+<div class="section-title">全部持仓明细（按ETF归类后板块排列）</div>
+<table class="master-table">
+  <thead><tr><th>名称</th><th>代码</th><th>板块</th><th>市值</th><th>成本价</th><th>现价</th><th>当日盈亏</th><th>当日%</th><th>仓位</th><th>仓位条</th></tr></thead>
+  <tbody>
+    <!-- 半导体全链 -->
+    <tr style="border-top:2px solid var(--blue);">
+      <td colspan="10" style="font-size:10px;color:var(--blue);letter-spacing:2px;padding:6px 10px;">半导体全链 · 12.8%</td>
+    </tr>
+    <tr><td><span class="name">科创芯片ETF嘉实</span></td><td class="code">588200</td><td><span class="quad-tag qtag-blue">半导体</span></td><td>18,845</td><td>3.270</td><td>4.487</td><td class="pnl-dn">-265</td><td class="pnl-dn">-1.4%</td><td><strong>6.1%</strong></td><td class="bar-cell"><div class="bar-track"><div class="bar-fill red" style="width:25%;"></div></div></td></tr>
+    <tr><td><span class="name">有研新材</span></td><td class="code">600206</td><td><span class="quad-tag qtag-blue">半导体</span></td><td>12,152</td><td>56.976</td><td>60.760</td><td class="pnl-up">+757</td><td class="pnl-up">+6.6%</td><td><strong>3.9%</strong></td><td class="bar-cell"><div class="bar-track"><div class="bar-fill green" style="width:16%;"></div></div></td></tr>
+    <tr><td><span class="name">彤程新材</span></td><td class="code">603650</td><td><span class="quad-tag qtag-blue">半导体</span></td><td>8,583</td><td>79.631</td><td>85.830</td><td class="pnl-up">+780</td><td class="pnl-up">+10.0%</td><td><strong>2.8%</strong></td><td class="bar-cell"><div class="bar-track"><div class="bar-fill green" style="width:11%;"></div></div></td></tr>
+
+    <!-- 光产业链 -->
+    <tr style="border-top:2px solid var(--yellow);">
+      <td colspan="10" style="font-size:10px;color:var(--yellow);letter-spacing:2px;padding:6px 10px;">光产业链 · 23.4%</td>
+    </tr>
+    <tr><td><span class="name">光迅科技</span></td><td class="code">002281</td><td><span class="quad-tag qtag-yellow">光通信</span></td><td>24,034</td><td>261.061</td><td>240.340</td><td class="pnl-dn">-2,112</td><td class="pnl-dn">-8.1%</td><td><strong>7.7%</strong></td><td class="bar-cell"><div class="bar-track"><div class="bar-fill red" style="width:31%;"></div></div></td></tr>
+    <tr><td><span class="name">永鼎股份</span></td><td class="code">600105</td><td><span class="quad-tag qtag-yellow">光通信</span></td><td>13,142</td><td>63.164</td><td>65.710</td><td class="pnl-dn">-1,113</td><td class="pnl-dn">-7.8%</td><td><strong>4.2%</strong></td><td class="bar-cell"><div class="bar-track"><div class="bar-fill red" style="width:17%;"></div></div></td></tr>
+    <tr><td><span class="name">创业板人工智能ETF</span></td><td class="code">159819</td><td><span class="quad-tag qtag-yellow">光通信</span></td><td>12,298</td><td>1.168</td><td>1.430</td><td class="pnl-dn">-662</td><td class="pnl-dn">-5.1%</td><td><strong>4.0%</strong></td><td class="bar-cell"><div class="bar-track"><div class="bar-fill red" style="width:16%;"></div></div></td></tr>
+    <tr><td><span class="name">通信ETF华夏</span></td><td class="code">515880</td><td><span class="quad-tag qtag-yellow">光通信</span></td><td>11,959</td><td>1.190</td><td>1.359</td><td class="pnl-dn">-704</td><td class="pnl-dn">-5.6%</td><td><strong>3.9%</strong></td><td class="bar-cell"><div class="bar-track"><div class="bar-fill red" style="width:16%;"></div></div></td></tr>
+    <tr><td><span class="name">亨通光电</span></td><td class="code">600487</td><td><span class="quad-tag qtag-yellow">光通信</span></td><td>11,054</td><td>112.196</td><td>110.810</td><td class="pnl-dn">-1,219</td><td class="pnl-dn">-9.9%</td><td><strong>3.6%</strong></td><td class="bar-cell"><div class="bar-track"><div class="bar-fill red" style="width:15%;"></div></div></td></tr>
+
+    <!-- PCB -->
+    <tr style="border-top:2px solid var(--green);">
+      <td colspan="10" style="font-size:10px;color:var(--green);letter-spacing:2px;padding:6px 10px;">PCB / 基材 · 21.6%</td>
+    </tr>
+    <tr><td><span class="name">东山精密</span></td><td class="code">002384</td><td><span class="quad-tag qtag-green">PCB</span></td><td>52,064</td><td>253.367</td><td>260.320</td><td class="pnl-dn">-3,096</td><td class="pnl-dn">-5.6%</td><td><strong>16.8%</strong></td><td class="bar-cell"><div class="bar-track"><div class="bar-fill red" style="width:68%;"></div></div></td></tr>
+    <tr><td><span class="name">中国巨石</span></td><td class="code">600176</td><td><span class="quad-tag qtag-green">PCB</span></td><td>14,824</td><td>66.126</td><td>74.120</td><td class="pnl-up">+664</td><td class="pnl-up">+4.7%</td><td><strong>4.8%</strong></td><td class="bar-cell"><div class="bar-track"><div class="bar-fill green" style="width:19%;"></div></div></td></tr>
+
+    <!-- 存储 -->
+    <tr style="border-top:2px solid var(--purple);">
+      <td colspan="10" style="font-size:10px;color:var(--purple);letter-spacing:2px;padding:6px 10px;">存储芯片 · 24.8%</td>
+    </tr>
+    <tr><td><span class="name">兆易创新</span></td><td class="code">603986</td><td><span class="quad-tag qtag-purple">存储</span></td><td>77,000</td><td>625.053</td><td>770.000</td><td class="pnl-dn">-521</td><td class="pnl-dn">-0.7%</td><td><strong>24.8%</strong></td><td class="bar-cell"><div class="bar-track"><div class="bar-fill red" style="width:100%;"></div></div></td></tr>
+
+    <!-- 宽基 -->
+    <tr style="border-top:2px solid rgba(255,255,255,0.15);">
+      <td colspan="10" style="font-size:10px;color:var(--text-dim);letter-spacing:2px;padding:6px 10px;">宽基调仓 · 5.1%</td>
+    </tr>
+    <tr><td><span class="name">中证500ETF广发</span></td><td class="code">510510</td><td><span class="quad-tag qtag-gray">宽基</span></td><td>15,730</td><td>2.564</td><td>2.809</td><td class="pnl-dn">-353</td><td class="pnl-dn">-2.2%</td><td><strong>5.1%</strong></td><td class="bar-cell"><div class="bar-track"><div class="bar-fill red" style="width:21%;"></div></div></td></tr>
+  </tbody>
+</table>
+
+<!-- ═══ 风险提示 ═══ -->
+<div class="section-title">风险提示</div>
+<div class="alerts">
+  <div class="alert red">
+    <span class="alert-icon">🔴</span>
+    <div><strong>存储超配 2.5 倍</strong> — 兆易创新独占 24.8%（目标 10%），单一标的过度集中。</div>
+  </div>
+  <div class="alert amber">
+    <span class="alert-icon">🟡</span>
+    <div><strong>半导体全链仍低配</strong> — ETF归类后升至 12.8%，但仍远低于 45% 目标，缺少设备与设计敞口。</div>
+  </div>
+  <div class="alert red">
+    <span class="alert-icon">🔴</span>
+    <div><strong>东山精密单票 16.8%</strong> — PE 248x + 仓位过重，是组合最大风险敞口。</div>
+  </div>
+  <div class="alert amber">
+    <span class="alert-icon">🟡</span>
+    <div><strong>光通信 ETF 与个股重叠</strong> — 通信ETF+创业板AI ETF 底层重仓光模块，与光迅/亨通/永鼎高度重复，实际光通信暴露可能 > 23%。</div>
+  </div>
+  <div class="alert amber">
+    <span class="alert-icon">🟡</span>
+    <div><strong>永鼎仍在仓</strong> — PE千倍+Q1利润-45%，趁成本线附近果断了结。</div>
+  </div>
+</div>
+
+<!-- ═══ 建议 ═══ -->
+<div class="section-title">建议调整</div>
+<table class="master-table">
+  <thead><tr><th>优先级</th><th>动作</th><th>标的</th><th>理由</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><span style="color:var(--red);font-weight:800;">P0</span></td>
+      <td style="color:var(--red);font-weight:600;">减半</td>
+      <td><span class="name">兆易创新</span> <span class="code">603986</span></td>
+      <td style="font-size:12px;">24.8% → 12%，释放 ~40,000 去补半导体全链</td>
+    </tr>
+    <tr>
+      <td><span style="color:var(--red);font-weight:800;">P0</span></td>
+      <td style="color:var(--red);font-weight:600;">减半</td>
+      <td><span class="name">东山精密</span> <span class="code">002384</span></td>
+      <td style="font-size:12px;">16.8% → 8%，释放 ~26,000 换沪电股份</td>
+    </tr>
+    <tr>
+      <td><span style="color:var(--orange);font-weight:800;">P1</span></td>
+      <td style="color:var(--red);font-weight:600;">清仓</td>
+      <td><span class="name">永鼎股份</span> <span class="code">600105</span></td>
+      <td style="font-size:12px;">成本线附近是最后的体面离场窗口</td>
+    </tr>
+    <tr>
+      <td><span style="color:var(--orange);font-weight:800;">P1</span></td>
+      <td style="color:var(--blue);font-weight:600;">新建</td>
+      <td><span class="name">北方华创</span> <span class="code">002371</span></td>
+      <td style="font-size:12px;">用兆易+东山释放资金建仓，目标仓位 15-20%</td>
+    </tr>
+    <tr>
+      <td><span style="color:var(--text-dim);">P2</span></td>
+      <td style="color:var(--blue);font-weight:600;">新建</td>
+      <td><span class="name">沪电股份</span> <span class="code">002463</span></td>
+      <td style="font-size:12px;">替代东山在PCB板块的角色，AI PCB更纯正</td>
+    </tr>
+    <tr>
+      <td><span style="color:var(--text-dim);">P2</span></td>
+      <td style="color:var(--blue);font-weight:600;">新建</td>
+      <td><span class="name">圣邦股份</span> <span class="code">300661</span></td>
+      <td style="font-size:12px;">补半导体设计敞口，目标 10%</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="footer">
+  基于公开信息整理 · 不构成投资建议 · 股市有风险 · 投资需谨慎<br>
+  Generated 2026-06-27
+</div>
+
+</body>
+</html>
