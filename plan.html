@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>明日操作方案 · 2026-06-29</title>
+<style>
+  :root { --bg:#0a0e14; --card:#141b22; --border:#1e2a36; --text:#b8c5d4; --dim:#5c6e82;
+    --red:#ff6b6b; --green:#3dd68c; --blue:#4a9eff; --yellow:#f0c040; --orange:#ff9f43; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:-apple-system,BlinkMacSystemFont,"SF Mono","Menlo",monospace; background:var(--bg); color:var(--text); padding:24px; line-height:1.7; max-width:1200px; margin:0 auto; }
+  .header { text-align:center; padding:36px 0 24px; border-bottom:1px solid var(--border); margin-bottom:24px; }
+  .header h1 { font-size:26px; color:#fff; letter-spacing:2px; }
+  .header .sub { font-size:12px; color:var(--dim); letter-spacing:4px; margin-top:4px; }
+  h2 { font-size:15px; color:#fff; letter-spacing:2px; margin:28px 0 12px; padding-bottom:6px; border-bottom:1px solid var(--border); }
+  h3 { font-size:13px; color:var(--yellow); margin:16px 0 8px; }
+
+  .kpi-row { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:20px; }
+  .kpi { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:14px; }
+  .kpi .l { font-size:10px; color:var(--dim); text-transform:uppercase; letter-spacing:2px; margin-bottom:3px; }
+  .kpi .v { font-size:22px; font-weight:800; color:#fff; }
+  .kpi .s { font-size:10px; margin-top:2px; }
+
+  .tbl { width:100%; border-collapse:collapse; font-size:12px; margin-bottom:16px; }
+  .tbl th { text-align:left; font-size:10px; color:var(--dim); letter-spacing:1px; padding:6px 8px; border-bottom:1px solid var(--border); }
+  .tbl td { padding:7px 8px; border-bottom:1px solid rgba(255,255,255,0.03); }
+  .tbl .n { color:#fff; font-weight:600; }
+  .tbl .cd { color:var(--dim); font-size:10px; }
+  .tbl .up { color:var(--red); }
+  .tbl .dn { color:var(--green); }
+  .tbl tr.sell td { background:rgba(255,107,107,0.04); }
+  .tbl tr.keep td { background:rgba(61,214,140,0.03); }
+  .tbl tr.buy td { background:rgba(74,158,255,0.04); }
+
+  .tag { font-size:9px; padding:2px 7px; border-radius:10px; font-weight:600; white-space:nowrap; }
+  .tag-sell { color:var(--red); background:rgba(255,107,107,0.12); }
+  .tag-keep { color:var(--green); background:rgba(61,214,140,0.12); }
+  .tag-buy  { color:var(--blue); background:rgba(74,158,255,0.12); }
+
+  .step-box { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:18px; margin-bottom:12px; }
+  .step-box h4 { color:#fff; font-size:13px; margin-bottom:6px; }
+
+  .notice { padding:10px 14px; border-radius:6px; font-size:11px; margin-bottom:10px; }
+  .notice.red { background:rgba(255,107,107,0.06); border:1px solid rgba(255,107,107,0.2); color:var(--red); }
+  .notice.green { background:rgba(61,214,140,0.06); border:1px solid rgba(61,214,140,0.2); color:var(--green); }
+
+  .footer { text-align:center; padding:30px; font-size:11px; color:var(--dim); border-top:1px solid var(--border); margin-top:30px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>📋 明日操作方案</h1>
+  <div class="sub">2026-06-29 持仓梳理 · 操作建议</div>
+</div>
+
+<!-- KPI -->
+<div class="kpi-row">
+  <div class="kpi"><div class="l">总资产</div><div class="v">315,876</div><div class="s">+32,937 总盈亏</div></div>
+  <div class="kpi"><div class="l">持仓市值</div><div class="v">181,357</div><div class="s">57.4%</div></div>
+  <div class="kpi"><div class="l">可用资金</div><div class="v" style="color:var(--green);">134,519</div><div class="s">42.6% 弹药充足</div></div>
+  <div class="kpi"><div class="l">持仓数量</div><div class="v">8 只</div><div class="s">盈利5 · 亏损3</div></div>
+</div>
+
+<!-- 当前持仓 -->
+<h2>一、当前持仓</h2>
+<table class="tbl">
+  <thead><tr><th>标的</th><th>代码</th><th>板块</th><th>市值</th><th>盈亏</th><th>盈亏%</th><th>仓位</th><th>动作</th></tr></thead>
+  <tbody>
+    <tr class="keep"><td class="n">兆易创新</td><td class="cd">603986</td><td>存储</td><td>84,000</td><td class="up">+21,495</td><td class="up">+34.4%</td><td><strong>46.3%</strong></td><td><span class="tag tag-keep">一手锁死</span></td></tr>
+    <tr class="sell"><td class="n">光迅科技</td><td class="cd">002281</td><td>光模块</td><td>23,594</td><td class="dn">-2,512</td><td class="dn">-9.6%</td><td><strong>13.0%</strong></td><td><span class="tag tag-sell">明日清仓</span></td></tr>
+    <tr class="keep"><td class="n">科创芯片ETF</td><td class="cd">588200</td><td>半导体</td><td>19,820</td><td class="up">+6,085</td><td class="up">+44.3%</td><td><strong>10.9%</strong></td><td><span class="tag tag-keep">持有</span></td></tr>
+    <tr class="keep"><td class="n">永鼎股份</td><td class="cd">600105</td><td>光芯片</td><td>12,620</td><td class="dn">-13</td><td class="dn">-0.1%</td><td><strong>7.0%</strong></td><td><span class="tag tag-keep">你不想卖</span></td></tr>
+    <tr class="sell"><td class="n">创业板AI ETF</td><td class="cd">159819</td><td>光模块</td><td>12,109</td><td class="up">+2,062</td><td class="up">+20.5%</td><td><strong>6.7%</strong></td><td><span class="tag tag-sell">明日清仓</span></td></tr>
+    <tr class="keep"><td class="n">通信ETF</td><td class="cd">515880</td><td>光模块</td><td>11,783</td><td class="up">+1,309</td><td class="up">+12.5%</td><td><strong>6.5%</strong></td><td><span class="tag tag-keep">保留</span></td></tr>
+    <tr class="keep"><td class="n">亨通光电</td><td class="cd">600487</td><td>光纤</td><td>10,804</td><td class="dn">-416</td><td class="dn">-3.7%</td><td><strong>6.0%</strong></td><td><span class="tag tag-keep">保留</span></td></tr>
+    <tr class="keep"><td class="n">有研新材</td><td class="cd">600206</td><td>存储</td><td>6,627</td><td class="up">+1,793</td><td class="up">+37.1%</td><td><strong>3.7%</strong></td><td><span class="tag tag-keep">持有</span></td></tr>
+  </tbody>
+</table>
+
+<!-- 减法 -->
+<h2>二、光通信减法</h2>
+
+<div class="notice red">
+<strong>问题：</strong>5只全押光通信（光迅+通信ETF+创业板AI+亨通+永鼎），共 70,910 元（39.1%）。光迅/通信ETF/创业板AI 三只底层重仓几乎一样（中际旭创+新易盛+天孚），一份敞口买三遍。
+</div>
+
+<table class="tbl">
+  <thead><tr><th>标的</th><th>动作</th><th>理由</th></tr></thead>
+  <tbody>
+    <tr class="sell"><td class="n">光迅科技 002281</td><td><span class="tag tag-sell">清仓</span></td><td>PE 200x 最贵 + 唯一亏损 -9.6% + 个股风险 + 和ETF重叠</td></tr>
+    <tr class="sell"><td class="n">创业板AI ETF 159819</td><td><span class="tag tag-sell">清仓</span></td><td>底层和通信ETF高度重叠，留一个就够了</td></tr>
+    <tr class="keep"><td class="n">通信ETF 515880</td><td><span class="tag tag-keep">保留</span></td><td>纯光模块ETF，一只覆盖中际+新易盛+天孚</td></tr>
+    <tr class="keep"><td class="n">亨通光电 600487</td><td><span class="tag tag-keep">保留</span></td><td>光纤光缆（不同子赛道），和光模块不重叠</td></tr>
+    <tr class="keep"><td class="n">永鼎股份 600105</td><td><span class="tag tag-keep">保留</span></td><td>光芯片（不同子赛道），你不想卖</td></tr>
+  </tbody>
+</table>
+
+<div class="notice green">
+<strong>减法后：5只 → 3只，70,910 → 35,207 元（39% → 19%），释放 35,703 元</strong>
+</div>
+
+<!-- ETF 买入 -->
+<h2>三、新建 ETF 买入方案</h2>
+
+<h3>515120 创新药ETF广发</h3>
+<table class="tbl">
+  <thead><tr><th>今日收盘</th><th>挂单价</th><th>条件</th><th>金额</th><th>止损</th></tr></thead>
+  <tbody>
+    <tr class="buy"><td rowspan="2"><strong>0.614</strong><br>+8.87%</td><td>0.602</td><td>回调 -2%</td><td>~13,500（50%）</td><td rowspan="2"><strong>0.553</strong><br>（-10%）</td></tr>
+    <tr class="buy"><td>0.589</td><td>回调 -4%</td><td>~13,500（50%）</td></tr>
+  </tbody>
+</table>
+
+<div style="font-size:10px;color:var(--dim);margin:-10px 0 14px 0;">
+  药明康德 PE 18.7x + 扣非 +83.6% + 在手订单 598 亿。515120 含药明 ~10%。今日药明主力净流入 +8 亿，ETF 主力净流入 +4.9 亿。
+</div>
+
+<h3>159516 半导体设备ETF国泰</h3>
+<table class="tbl">
+  <thead><tr><th>今日收盘</th><th>挂单价</th><th>条件</th><th>金额</th><th>止损</th></tr></thead>
+  <tbody>
+    <tr class="buy"><td rowspan="2"><strong>1.921</strong><br>+9.02%</td><td>1.880</td><td>回调 -2%</td><td>~7,500（50%）</td><td rowspan="2"><strong>1.730</strong><br>（-10%）</td></tr>
+    <tr class="buy"><td>1.850</td><td>回调 -3.7%</td><td>~7,500（50%）</td></tr>
+  </tbody>
+</table>
+
+<div style="font-size:10px;color:var(--dim);margin:-10px 0 14px 0;">
+  北方华创 813 元太贵（溢价机构目标 27%），用 ETF 替代。159516 覆盖北方华创+中微+拓荆+华海清科 40 只设备股。
+</div>
+
+<!-- 汇总 -->
+<h2>四、资金流水</h2>
+<table class="tbl">
+  <thead><tr><th>项目</th><th>金额</th></tr></thead>
+  <tbody>
+    <tr><td>现有现金</td><td>134,519</td></tr>
+    <tr class="sell"><td>+ 清仓光迅科技</td><td>+23,594</td></tr>
+    <tr class="sell"><td>+ 清仓创业板AI ETF</td><td>+12,109</td></tr>
+    <tr class="buy"><td>- 515120 创新药ETF</td><td>-27,000</td></tr>
+    <tr class="buy"><td>- 159516 半导体设备ETF</td><td>-15,000</td></tr>
+    <tr style="font-weight:700;"><td>操作后现金</td><td style="color:var(--green);">~128,222</td></tr>
+  </tbody>
+</table>
+
+<!-- 调整后 -->
+<h2>五、调整后持仓（8→9只）</h2>
+<table class="tbl">
+  <thead><tr><th>标的</th><th>板块</th><th>仓位</th><th>状态</th></tr></thead>
+  <tbody>
+    <tr><td class="n">兆易创新</td><td>存储</td><td>44%</td><td>持有</td></tr>
+    <tr><td class="n">科创芯片ETF</td><td>半导体</td><td>10%</td><td>持有</td></tr>
+    <tr class="buy"><td class="n">515120 创新药ETF</td><td>创新药 🆕</td><td>~8%</td><td>新建</td></tr>
+    <tr><td class="n">永鼎股份</td><td>光芯片</td><td>7%</td><td>持有</td></tr>
+    <tr><td class="n">通信ETF</td><td>光模块</td><td>6%</td><td>持有</td></tr>
+    <tr><td class="n">亨通光电</td><td>光纤</td><td>6%</td><td>持有</td></tr>
+    <tr class="buy"><td class="n">159516 半导体设备ETF</td><td>半导体设备 🆕</td><td>~5%</td><td>新建</td></tr>
+    <tr><td class="n">有研新材</td><td>存储</td><td>3%</td><td>持有</td></tr>
+    <tr><td style="color:var(--dim);">现金</td><td></td><td>~40%</td><td></td></tr>
+  </tbody>
+</table>
+
+<div class="notice green">
+<strong>调整后板块：存储 47% | 光通信 19% | 半导体 15% | 创新药 8% | 现金 ~40%。光通信从 39%→19%，新增创新药和半导体设备敞口。</strong>
+</div>
+
+<h2>六、明日执行清单</h2>
+
+<div class="step-box">
+<h4>上午</h4>
+<p style="font-size:12px;color:var(--text);">
+① 开盘卖出 <strong>光迅科技</strong>（200股）<br>
+② 开盘卖出 <strong>创业板AI ETF</strong>（8600份）<br>
+③ 挂单 <strong>515120 0.602</strong> 买单<br>
+④ 挂单 <strong>159516 1.880</strong> 买单
+</p>
+</div>
+
+<div class="step-box">
+<h4>下午</h4>
+<p style="font-size:12px;color:var(--text);">
+⑤ 如果上午 515120 没成交 → 改挂 0.589<br>
+⑥ 如果上午 159516 没成交 → 改挂 1.850<br>
+⑦ 只成交一笔 → 剩下一半等次日
+</p>
+</div>
+
+<div class="step-box">
+<h4>止损线</h4>
+<p style="font-size:12px;color:var(--text);">
+515120 跌破 <strong>0.553</strong> → 走<br>
+159516 跌破 <strong>1.730</strong> → 走
+</p>
+</div>
+
+<div class="footer">
+  基于公开信息整理 · 不构成投资建议 · 股市有风险 · 投资需谨慎<br>
+  Generated 2026-06-29
+</div>
+
+</body>
+</html>
