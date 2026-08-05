@@ -45,8 +45,8 @@
   .footer { text-align:center; padding:30px; font-size:11px; color:var(--dim); border-top:1px solid var(--border); margin-top:30px; }
 
   /* 编辑模式 */
-  #editBtn { position:fixed; top:16px; right:20px; z-index:99; background:var(--card); color:var(--blue); border:1px solid var(--border); padding:6px 16px; border-radius:20px; cursor:pointer; font-size:13px; font-family:inherit; }
-  #editBtn:hover { border-color:var(--blue); }
+  #editBtn { position:fixed; top:16px; right:20px; z-index:999; background:var(--blue); color:#fff; border:none; padding:8px 20px; border-radius:20px; cursor:pointer; font-size:14px; font-family:inherit; font-weight:600; box-shadow:0 2px 8px rgba(74,158,255,0.3); }
+  #editBtn:hover { opacity:0.85; transform:scale(1.05); transition:all .15s; }
   .edit-mode .editable { border:1px dashed rgba(255,255,255,0.15); border-radius:3px; padding:2px 4px; min-width:30px; display:inline-block; }
   .edit-mode .editable:focus { outline:none; border-color:var(--blue); background:rgba(74,158,255,0.08); }
   .edit-mode .del-row { display:inline-block; color:var(--red); cursor:pointer; margin-right:4px; font-size:14px; }
