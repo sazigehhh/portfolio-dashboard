@@ -29,7 +29,7 @@
   .tbl th { text-align:left; font-size:10px; color:var(--dim); letter-spacing:1px; padding:7px 8px; border-bottom:1px solid var(--border); }
   .tbl td { padding:8px 8px; border-bottom:1px solid rgba(255,255,255,0.03); }
   .tbl .n { color:#fff; font-weight:600; }
-  .tbl .dn { color:var(--green); } .tbl .up { color:var(--red); }
+  .tbl .dn { color:var(--red); } .tbl .up { color:var(--green); }
 
   .tag { font-size:9px; padding:2px 7px; border-radius:10px; font-weight:600; white-space:nowrap; }
   .tag-red{color:var(--red);background:rgba(255,107,107,0.12)}
@@ -205,7 +205,7 @@ function render(){
   const maxWinItem = holdings.find(h=>(h.pnl||0)===maxWin);
 
   document.getElementById('headerSub').textContent = date + ' · ' + subtitle;
-  const pnlColor = 'var(--red)';
+  const pnlColor = totalPnl>=0?'var(--red)':'var(--green)';
   document.getElementById('kpiRow').innerHTML = `
     <div class=kpi><div class=l>总市值</div><div class=v>${totalMkv.toLocaleString()}</div><div class=s></div></div>
     <div class=kpi><div class=l>总盈亏</div><div class=v style=color:${pnlColor}>${(-6768.68).toLocaleString()}</div><div class=s style=color:${pnlColor}>${((-6768.68)/(totalMkv-(-6768.68))*100).toFixed(1)}%</div></div>
