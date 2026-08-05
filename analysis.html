@@ -228,7 +228,7 @@ function render(){
     hh += `<td${ed('holdings',i,'price')}>${h.price}</td>`;
     hh += `<td class="${cl}"${ed('holdings',i,'pnl')}>${(h.pnl||0)>=0?'+':''}${h.pnl.toLocaleString()}</td>`;
     hh += `<td class="${cl}"${ed('holdings',i,'pnlPct')}>${(h.pnlPct||0)>=0?'+':''}${h.pnlPct}%</td>`;
-    hh += `<td style=color:var(--red)><b${ed('holdings',i,'stop')}>${h.stop}</b></td>`;
+    hh += `<td style=color:#fff><b${ed('holdings',i,'stop')}>${h.stop}</b></td>`;
     hh += `<td style=font-size:11px${ed('holdings',i,'reason')}>${h.reason}</td>`;
     hh += '</tr>';
   });
