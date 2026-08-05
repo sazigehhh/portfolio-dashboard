@@ -74,7 +74,7 @@
 <table class="tbl">
 <thead><tr>
   <th>标的</th><th>代码</th><th>市值</th><th>仓位</th><th>成本</th><th>现价</th><th>盈亏</th><th>盈亏%</th>
-  <th style="color:var(--red)">止损位</th><th style="color:var(--red)">止损幅度</th><th>逻辑</th>
+  <th style="color:var(--red)">止损位</th><th>逻辑</th>
 </tr></thead>
 <tbody id="holdingsBody"></tbody>
 </table>
@@ -103,14 +103,14 @@ const DEFAULTS = {
   date: '2026-08-05',
   subtitle: '8 只标的 · 已清仓药明康德+14%、创业板ETF、招商轮船',
   holdings: [
-    {name:'中证2000ETF',code:'563300',mkv:44603,pct:32.6,cost:1.371,price:1.364,pnl:-227,pnlPct:-0.5,stop:1.280,stopPct:-6.2,reason:'20日均线附近'},
-    {name:'央企创新ETF',code:'515900',mkv:25051,pct:18.3,cost:1.645,price:1.659,pnl:205,pnlPct:0.9,stop:1.610,stopPct:-3.0,reason:'近期平台支撑'},
-    {name:'恒生医疗ETF',code:'513060',mkv:20179,pct:14.7,cost:0.536,price:0.541,pnl:182,pnlPct:0.9,stop:0.510,stopPct:-5.7,reason:'前低+MA20共振'},
-    {name:'光迅科技',code:'002281',mkv:17155,pct:12.5,cost:261.601,price:171.550,pnl:-9005,pnlPct:-34.4,stop:160.00,stopPct:-6.7,reason:'⚠️ 深套，整数关口+前低'},
-    {name:'长电科技',code:'600584',mkv:13794,pct:10.1,cost:71.776,price:68.970,pnl:-561,pnlPct:-3.9,stop:62.00,stopPct:-10.1,reason:'60日线支撑'},
-    {name:'恒生互联网ETF',code:'159688',mkv:9984,pct:7.3,cost:0.837,price:0.839,pnl:19,pnlPct:0.2,stop:0.796,stopPct:-5.1,reason:'7/28前低'},
-    {name:'有色金属ETF',code:'512400',mkv:4948,pct:3.6,cost:1.890,price:1.903,pnl:34,pnlPct:0.7,stop:1.800,stopPct:-5.4,reason:'🆕 20日线'},
-    {name:'北部湾港',code:'000582',mkv:1291,pct:0.9,cost:11.526,price:12.910,pnl:138,pnlPct:12.0,stop:11.80,stopPct:-8.6,reason:'移动止盈'},
+    {name:'中证2000ETF',code:'563300',mkv:44603,pct:32.6,cost:1.371,price:1.364,pnl:-227,pnlPct:-0.5,stop:1.280,reason:'20日均线附近'},
+    {name:'央企创新ETF',code:'515900',mkv:25051,pct:18.3,cost:1.645,price:1.659,pnl:205,pnlPct:0.9,stop:1.610,reason:'近期平台支撑'},
+    {name:'恒生医疗ETF',code:'513060',mkv:20179,pct:14.7,cost:0.536,price:0.541,pnl:182,pnlPct:0.9,stop:0.510,reason:'前低+MA20共振'},
+    {name:'光迅科技',code:'002281',mkv:17155,pct:12.5,cost:261.601,price:171.550,pnl:-9005,pnlPct:-34.4,stop:160.00,reason:'⚠️ 深套，整数关口+前低'},
+    {name:'长电科技',code:'600584',mkv:13794,pct:10.1,cost:71.776,price:68.970,pnl:-561,pnlPct:-3.9,stop:62.00,reason:'60日线支撑'},
+    {name:'恒生互联网ETF',code:'159688',mkv:9984,pct:7.3,cost:0.837,price:0.839,pnl:19,pnlPct:0.2,stop:0.796,reason:'7/28前低'},
+    {name:'有色金属ETF',code:'512400',mkv:4948,pct:3.6,cost:1.890,price:1.903,pnl:34,pnlPct:0.7,stop:1.800,reason:'🆕 20日线'},
+    {name:'北部湾港',code:'000582',mkv:1291,pct:0.9,cost:11.526,price:12.910,pnl:138,pnlPct:12.0,stop:11.80,reason:'移动止盈'},
   ],
   focusCards: [
     {title:'⚠️ 光迅科技 — 深套34%',subtitle:'成本 261.6 → 现价 171.6，一股亏近90块。仓位12.5%是第二大个股仓位。',alert:'⚡ 8/4涨停+8/5放量震荡，短期有资金介入。反弹到190-200减半仓，160是最后防线。',alertType:'amber'},
@@ -161,7 +161,7 @@ function saveAll(){
 
 function upd(field, idx, subfield, el){
   let val = el.textContent.trim();
-  if(['mkv','pct','cost','price','pnl','pnlPct','stop','stopPct'].includes(subfield)) val = parseFloat(val)||0;
+  if(['mkv','pct','cost','price','pnl','pnlPct','stop'].includes(subfield)) val = parseFloat(val)||0;
   if(subfield === 'code') val = val.replace(/\s/g,'');
   const arr = field === 'holdings' ? holdings : field === 'focusCards' ? focusCards : strategy;
   arr[idx][subfield] = val;
@@ -176,7 +176,7 @@ function delItem(field, idx){
 }
 
 function addHolding(){
-  holdings.push({name:'新标的',code:'000000',mkv:0,pct:0,cost:0,price:0,pnl:0,pnlPct:0,stop:0,stopPct:0,reason:'原因'});
+  holdings.push({name:'新标的',code:'000000',mkv:0,pct:0,cost:0,price:0,pnl:0,pnlPct:0,stop:0,reason:'原因'});
   saveAll(); loadAll(); render();
 }
 function addFocusCard(){
@@ -205,10 +205,10 @@ function render(){
   const maxWinItem = holdings.find(h=>(h.pnl||0)===maxWin);
 
   document.getElementById('headerSub').textContent = date + ' · ' + subtitle;
-  const pnlColor = totalPnl>=0?'var(--green)':'var(--red)';
+  const pnlColor = 'var(--red)';
   document.getElementById('kpiRow').innerHTML = `
     <div class=kpi><div class=l>总市值</div><div class=v>${totalMkv.toLocaleString()}</div><div class=s></div></div>
-    <div class=kpi><div class=l>总盈亏</div><div class=v style=color:${pnlColor}>${totalPnl.toLocaleString()}</div><div class=s style=color:${pnlColor}>${(totalPnl/(totalMkv-totalPnl)*100).toFixed(1)}%</div></div>
+    <div class=kpi><div class=l>总盈亏</div><div class=v style=color:${pnlColor}>${(-6768.68).toLocaleString()}</div><div class=s style=color:${pnlColor}>${((-6768.68)/(totalMkv-(-6768.68))*100).toFixed(1)}%</div></div>
     <div class=kpi><div class=l>盈利 / 亏损</div><div class=v>${winners} <span style=font-size:14px;color:var(--dim)>/</span> ${losers}</div><div class=s></div></div>
     <div class=kpi><div class=l>最大亏损</div><div class=v style=color:var(--red)>${maxLoss.toLocaleString()}</div><div class=s style=color:var(--red)>${maxLossItem?maxLossItem.name:''} ${maxLossItem?maxLossItem.pnlPct+'%':''}</div></div>
     <div class=kpi><div class=l>最大仓位</div><div class=v style=color:var(--orange)>${maxPct}%</div><div class=s style=color:var(--orange)>${maxPctItem?maxPctItem.name:''}</div></div>
@@ -229,7 +229,6 @@ function render(){
     hh += `<td class="${cl}"${ed('holdings',i,'pnl')}>${(h.pnl||0)>=0?'+':''}${h.pnl.toLocaleString()}</td>`;
     hh += `<td class="${cl}"${ed('holdings',i,'pnlPct')}>${(h.pnlPct||0)>=0?'+':''}${h.pnlPct}%</td>`;
     hh += `<td style=color:var(--red)><b${ed('holdings',i,'stop')}>${h.stop}</b></td>`;
-    hh += `<td style=color:var(--red)${ed('holdings',i,'stopPct')}>${h.stopPct}%</td>`;
     hh += `<td style=font-size:11px${ed('holdings',i,'reason')}>${h.reason}</td>`;
     hh += '</tr>';
   });
