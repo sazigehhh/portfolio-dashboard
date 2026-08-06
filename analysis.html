@@ -108,6 +108,16 @@
 </table>
 <button class="add-row" onclick="addHolding()">+ 添加持仓</button>
 
+<!-- 候选买点 -->
+<div class="section-title">🛒 候选买点 · 等回调</div>
+<table class="tbl">
+<thead><tr>
+  <th>标的</th><th>代码</th><th>现价</th><th>买点①</th><th>仓位①</th><th>买点②</th><th>仓位②</th><th>止损</th><th>逻辑</th>
+</tr></thead>
+<tbody id="watchlistBody"></tbody>
+</table>
+<button class="add-row" onclick="addWatchItem()">+ 添加候选</button>
+
 <!-- 重点分析 -->
 <div class="section-title">🎯 重点关注</div>
 <div class="grid-2" id="focusCards"></div>
@@ -130,6 +140,11 @@
 const DEFAULTS = {
   date: '2026-08-06',
   subtitle: '8 只标的 · 长电卖半保本 · 3天从-15%到回本',
+  watchlist: [
+    {name:'有色金属ETF',code:'512400',price:1.903,buy1:'1.81-1.84',pct1:'3.6%→5%',buy2:'1.77-1.79',pct2:'5%→8%',stop:1.75,reason:'回踩5/20日线加仓'},
+    {name:'科创50ETF',code:'588200',price:1.166,buy1:'1.10-1.13',pct1:'轻仓试探',buy2:'1.05-1.08',pct2:'标准仓位',stop:1.00,reason:'等W底确认，7/21天量成本区1.3+'},
+    {name:'好想你',code:'002582',price:10.17,buy1:'9.50-9.80',pct1:'标准仓位',buy2:'—',pct2:'—',stop:9.20,reason:'消费食品，回调到支撑区'},
+  ],
   holdings: [
     {name:'中证2000ETF',code:'563300',mkv:44603,pct:34.2,cost:1.371,price:1.364,pnl:-227,pnlPct:-0.5,stop:1.280,reason:'20日均线附近'},
     {name:'央企创新ETF',code:'515900',mkv:25051,pct:19.2,cost:1.645,price:1.659,pnl:205,pnlPct:0.9,stop:1.610,reason:'近期平台支撑'},
@@ -161,7 +176,7 @@ const DEFAULTS = {
 
 // ===== 数据管理 =====
 let editMode = false;
-let date, subtitle, holdings, focusCards, strategy, footer;
+let date, subtitle, watchlist, holdings, focusCards, strategy, footer;
 let prevPrices = {}; // 记录上次价格，用于涨跌闪烁
 
 function ld(k,d){ try{ const s=localStorage.getItem('pf_'+k); return s?JSON.parse(s):JSON.parse(JSON.stringify(d)); }catch(e){ return JSON.parse(JSON.stringify(d)); } }
@@ -170,6 +185,7 @@ function sv(k,v){ localStorage.setItem('pf_'+k, JSON.stringify(v)); }
 function loadAll(){
   date = ld('date', DEFAULTS.date);
   subtitle = ld('subtitle', DEFAULTS.subtitle);
+  watchlist = ld('watchlist', DEFAULTS.watchlist);
   holdings = ld('holdings', DEFAULTS.holdings);
   focusCards = ld('focusCards', DEFAULTS.focusCards);
   strategy = ld('strategy', DEFAULTS.strategy);
@@ -189,7 +205,7 @@ function toggleEdit(){
 }
 
 function saveAll(){
-  sv('date', date); sv('subtitle', subtitle); sv('holdings', holdings);
+  sv('date', date); sv('subtitle', subtitle); sv('watchlist', watchlist); sv('holdings', holdings);
   sv('focusCards', focusCards); sv('strategy', strategy); sv('footer', footer);
 }
 
@@ -197,14 +213,14 @@ function upd(field, idx, subfield, el){
   let val = el.textContent.trim();
   if(['mkv','pct','cost','price','pnl','pnlPct','stop'].includes(subfield)) val = parseFloat(val)||0;
   if(subfield === 'code') val = val.replace(/\s/g,'');
-  const arr = field === 'holdings' ? holdings : field === 'focusCards' ? focusCards : strategy;
+  const arr = field === 'holdings' ? holdings : field === 'focusCards' ? focusCards : field === 'watchlist' ? watchlist : strategy;
   arr[idx][subfield] = val;
   saveAll(); loadAll(); render();
 }
 
 function delItem(field, idx){
   if(!confirm('确定删除？')) return;
-  const arr = field === 'holdings' ? holdings : field === 'focusCards' ? focusCards : strategy;
+  const arr = field === 'holdings' ? holdings : field === 'focusCards' ? focusCards : field === 'watchlist' ? watchlist : strategy;
   arr.splice(idx,1);
   saveAll(); loadAll(); render();
 }
@@ -219,6 +235,10 @@ function addFocusCard(){
 }
 function addStrategyRow(){
   strategy.push({point:'策略要点',mapping:'映射内容'});
+  saveAll(); loadAll(); render();
+}
+function addWatchItem(){
+  watchlist.push({name:'新标的',code:'000000',price:0,buy1:'买入区间',pct1:'仓位',buy2:'买入区间',pct2:'仓位',stop:0,reason:'逻辑'});
   saveAll(); loadAll(); render();
 }
 
@@ -277,6 +297,7 @@ async function refreshPrices(){
     });
 
     let updated = 0;
+    // 更新持仓
     holdings.forEach((h,i) => {
       const q = map[h.code];
       if(!q||!q.price||q.price<=0) return;
@@ -299,6 +320,16 @@ async function refreshPrices(){
       h.pnl = Math.round(shares * (newPrice - h.cost));
       h.pnlPct = h.cost > 0 ? parseFloat(((newPrice/h.cost - 1)*100).toFixed(1)) : 0;
       updated++;
+    });
+
+    // 更新候选买点的现价
+    watchlist.forEach(w => {
+      const q = map[w.code];
+      if(q&&q.price&&q.price>0){
+        let newPrice = q.price;
+        if(newPrice > w.price * 50) newPrice = newPrice / 100;
+        if(newPrice > 0) w.price = parseFloat(newPrice.toFixed(3));
+      }
     });
 
     if(updated > 0){
@@ -399,6 +430,25 @@ function render(){
     hh += '</tr>';
   });
   document.getElementById('holdingsBody').innerHTML = hh;
+
+  // 候选买点
+  let wl = '';
+  watchlist.forEach((w,i)=>{
+    const dist1 = w.price>0&&w.buy1?((parseFloat(w.buy1)||w.price)-w.price).toFixed(2):'—';
+    wl += '<tr>';
+    if(editMode) wl += `<td><span class="del-row" onclick="delItem('watchlist',${i})">×</span><span${ed('watchlist',i,'name')}>${w.name}</span></td>`;
+    else wl += `<td class="n">${w.name}</td>`;
+    wl += `<td${ed('watchlist',i,'code')}>${w.code}</td>`;
+    wl += `<td style=color:#fff${ed('watchlist',i,'price')}>${w.price}</td>`;
+    wl += `<td style=color:var(--green)${ed('watchlist',i,'buy1')}>${w.buy1}</td>`;
+    wl += `<td${ed('watchlist',i,'pct1')}>${w.pct1}</td>`;
+    wl += `<td style=color:var(--green)${ed('watchlist',i,'buy2')}>${w.buy2}</td>`;
+    wl += `<td${ed('watchlist',i,'pct2')}>${w.pct2}</td>`;
+    wl += `<td style=color:var(--red)${ed('watchlist',i,'stop')}>${w.stop}</td>`;
+    wl += `<td style=font-size:11px${ed('watchlist',i,'reason')}>${w.reason}</td>`;
+    wl += '</tr>';
+  });
+  document.getElementById('watchlistBody').innerHTML = wl;
 
   // 重点分析
   let fc = '';
