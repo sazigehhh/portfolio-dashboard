@@ -128,23 +128,24 @@
 <script>
 // ===== 默认数据 =====
 const DEFAULTS = {
-  date: '2026-08-05',
-  subtitle: '8 只标的 · 药明康德+18.5%止盈 · 有色等加仓',
+  date: '2026-08-06',
+  subtitle: '8 只标的 · 长电卖半保本 · 3天从-15%到回本',
   holdings: [
-    {name:'中证2000ETF',code:'563300',mkv:44603,pct:32.6,cost:1.371,price:1.364,pnl:-227,pnlPct:-0.5,stop:1.280,reason:'20日均线附近'},
-    {name:'央企创新ETF',code:'515900',mkv:25051,pct:18.3,cost:1.645,price:1.659,pnl:205,pnlPct:0.9,stop:1.610,reason:'近期平台支撑'},
-    {name:'恒生医疗ETF',code:'513060',mkv:20179,pct:14.7,cost:0.536,price:0.541,pnl:182,pnlPct:0.9,stop:0.510,reason:'前低+MA20共振'},
-    {name:'光迅科技',code:'002281',mkv:17155,pct:12.5,cost:261.601,price:171.550,pnl:-9005,pnlPct:-34.4,stop:160.00,reason:'⚠️ 深套，整数关口+前低'},
-    {name:'长电科技',code:'600584',mkv:13794,pct:10.1,cost:71.776,price:68.970,pnl:-561,pnlPct:-3.9,stop:62.00,reason:'60日线支撑'},
-    {name:'恒生互联网ETF',code:'159688',mkv:9984,pct:7.3,cost:0.837,price:0.839,pnl:19,pnlPct:0.2,stop:0.796,reason:'7/28前低'},
-    {name:'有色金属ETF',code:'512400',mkv:4948,pct:3.6,cost:1.890,price:1.903,pnl:34,pnlPct:0.7,stop:1.800,reason:'加仓1.84 / 1.78'},
-    {name:'北部湾港',code:'000582',mkv:1291,pct:0.9,cost:11.526,price:12.910,pnl:138,pnlPct:12.0,stop:11.80,reason:'移动止盈'},
+    {name:'中证2000ETF',code:'563300',mkv:44603,pct:34.2,cost:1.371,price:1.364,pnl:-227,pnlPct:-0.5,stop:1.280,reason:'20日均线附近'},
+    {name:'央企创新ETF',code:'515900',mkv:25051,pct:19.2,cost:1.645,price:1.659,pnl:205,pnlPct:0.9,stop:1.610,reason:'近期平台支撑'},
+    {name:'恒生医疗ETF',code:'513060',mkv:20179,pct:15.5,cost:0.536,price:0.541,pnl:182,pnlPct:0.9,stop:0.510,reason:'前低+MA20共振'},
+    {name:'光迅科技',code:'002281',mkv:17155,pct:13.2,cost:261.601,price:171.550,pnl:-9005,pnlPct:-34.4,stop:160.00,reason:'⚠️ 深套，整数关口+前低'},
+    {name:'长电科技',code:'600584',mkv:7190,pct:5.5,cost:71.776,price:71.900,pnl:12,pnlPct:0.2,stop:65.00,reason:'卖半保本，剩半博78-80'},
+    {name:'恒生互联网ETF',code:'159688',mkv:9984,pct:7.7,cost:0.837,price:0.839,pnl:19,pnlPct:0.2,stop:0.796,reason:'7/28前低'},
+    {name:'有色金属ETF',code:'512400',mkv:4948,pct:3.8,cost:1.890,price:1.903,pnl:34,pnlPct:0.7,stop:1.750,reason:'加仓①1.81-1.84 ②1.77-1.79'},
+    {name:'北部湾港',code:'000582',mkv:1291,pct:1.0,cost:11.526,price:12.910,pnl:138,pnlPct:12.0,stop:11.80,reason:'移动止盈'},
   ],
   focusCards: [
     {title:'⚠️ 光迅科技 — 深套34%',subtitle:'成本 261.6 → 现价 171.6，一股亏近90块。仓位12.5%是第二大个股仓位。',alert:'⚡ 8/4涨停+8/5放量震荡，短期有资金介入。反弹到190-200减半仓，160是最后防线。',alertType:'amber'},
     {title:'🆕 有色金属ETF 512400',subtitle:'成本 1.890，仓位3.6%轻仓试探',alert:'📌 8/5有色板块+4.1%主力净流入93.6亿。加仓①回踩5日线1.82-1.84→加到5%，加仓②回踩20日线1.77-1.79→加到8%。止损1.80。',alertType:'amber'},
     {title:'✅ 中证2000 ETF — 压舱石',subtitle:'仓位32.6%最大，风险收益平衡',alert:'✅ 到年底的主线仓位。止损1.280。稳拿不动。',alertType:'green'},
     {title:'✅ 药明康德已清仓 +14%',subtitle:'成本124，卖出146.94，两周+18.5%',alert:'✅ 两日涨停接力后乖离5日线10%，果断止盈。等回踩135-140再考虑接回。',alertType:'green'},
+    {title:'✅ 长电科技 — 卖半保本',subtitle:'成本71.78 → 现价71.90，3天从-15%回到保本线',alert:'✅ 8/6卖出一半锁定保本，剩下一半止损65，目标78-80（20日线）。不破60.84底部确认，但下降趋势未反转不加仓。',alertType:'green'},
   ],
   strategy: [
     {point:'港股修复期',mapping:'恒生医疗 513060（+0.9%）+ 恒生互联网 159688（+0.2%），回本中'},
@@ -152,9 +153,10 @@ const DEFAULTS = {
     {point:'科技博反弹靠仓位控制',mapping:'光迅科技 12.5% 太重！8/4涨停给了减仓窗口，反弹到190-200减半'},
     {point:'药明康德止盈',mapping:'+18.5%落袋，等回踩5日线（135-140）再考虑接回',css:'green'},
     {point:'有色试探',mapping:'有色金属ETF 3.6%轻仓，加仓①1.82-1.84(5%) 加仓②1.77-1.79(8%)，止损1.80',css:'orange'},
+    {point:'长电卖半保本',mapping:'8/6 71.9卖半仓，从-15%到+0.2%，剩半博78-80（20日线），止损65',css:'green'},
     {point:'结构市不变',mapping:'央企创新(涨) vs 科技(跌)，杠铃策略继续持有'},
   ],
-  footer: '📊 发财潇洒哥 · 2026-08-05 · 基于 8/5 持仓截图更新<br><span style="font-size:10px">止损位仅供参考，请根据自身风险承受能力调整。市场有风险，投资需谨慎。</span>'
+  footer: '📊 发财潇洒哥 · 2026-08-06 · 长电卖半保本 + 实时行情上线<br><span style="font-size:10px">止损位仅供参考，请根据自身风险承受能力调整。市场有风险，投资需谨慎。</span>'
 };
 
 // ===== 数据管理 =====
