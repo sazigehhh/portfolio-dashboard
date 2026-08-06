@@ -44,22 +44,50 @@
 
   .footer { text-align:center; padding:30px; font-size:11px; color:var(--dim); border-top:1px solid var(--border); margin-top:30px; }
 
+  /* 工具栏 */
+  #toolbar { position:fixed; top:12px; right:16px; z-index:999; display:flex; gap:8px; align-items:center; background:var(--card); border:1px solid var(--border); border-radius:24px; padding:6px 8px 6px 14px; }
+  #toolbar .tb-btn { background:transparent; color:var(--text); border:1px solid var(--border); padding:6px 14px; border-radius:16px; cursor:pointer; font-size:12px; font-family:inherit; white-space:nowrap; }
+  #toolbar .tb-btn:hover { border-color:var(--blue); color:#fff; }
+  #toolbar .tb-btn.active { background:var(--blue); color:#fff; border-color:var(--blue); }
+  #toolbar .tb-btn.spin { animation: spin 0.6s linear; }
+  @keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+  #toolbar select { background:transparent; color:var(--text); border:1px solid var(--border); padding:6px 10px; border-radius:16px; font-size:11px; font-family:inherit; cursor:pointer; }
+  #toolbar select:focus { outline:none; border-color:var(--blue); }
+  #updateDot { width:7px; height:7px; border-radius:50%; display:inline-block; flex-shrink:0; }
+  #updateDot.live { background:var(--green); box-shadow:0 0 6px var(--green); }
+  #updateDot.idle { background:var(--dim); }
+  #updateTime { font-size:10px; color:var(--dim); white-space:nowrap; min-width:42px; }
+
   /* 编辑模式 */
-  #editBtn { position:fixed; top:16px; right:20px; z-index:999; background:var(--blue); color:#fff; border:none; padding:8px 20px; border-radius:20px; cursor:pointer; font-size:14px; font-family:inherit; font-weight:600; box-shadow:0 2px 8px rgba(74,158,255,0.3); }
-  #editBtn:hover { opacity:0.85; transform:scale(1.05); transition:all .15s; }
   .edit-mode .editable { border:1px dashed rgba(255,255,255,0.15); border-radius:3px; padding:2px 4px; min-width:30px; display:inline-block; }
   .edit-mode .editable:focus { outline:none; border-color:var(--blue); background:rgba(74,158,255,0.08); }
   .edit-mode .del-row { display:inline-block; color:var(--red); cursor:pointer; margin-right:4px; font-size:14px; }
   .edit-mode .add-row { display:block; width:100%; margin-top:10px; padding:8px; background:rgba(74,158,255,0.08); border:1px dashed var(--border); border-radius:6px; color:var(--blue); cursor:pointer; text-align:center; font-size:12px; font-family:inherit; }
   .edit-mode .add-row:hover { border-color:var(--blue); }
   .add-row { display:none; }
-  .edit-mode .add-row { display:block; }
-  .edit-mode .card .add-row { margin-top:12px; }
+
+  /* 实时价格闪烁 */
+  .price-flash { animation: flashBg 0.6s ease-out; }
+  @keyframes flashBg { 0%{background:rgba(61,214,140,0.15)} 100%{background:transparent} }
+  .price-flash-red { animation: flashRed 0.6s ease-out; }
+  @keyframes flashRed { 0%{background:rgba(255,107,107,0.15)} 100%{background:transparent} }
 </style>
 </head>
 <body>
 
-<button id="editBtn" onclick="toggleEdit()">✏️ 编辑</button>
+<!-- 工具栏 -->
+<div id="toolbar">
+  <span id="updateDot" class="idle" title="数据状态"></span>
+  <span id="updateTime" title="最后更新">--:--</span>
+  <select id="autoInterval" onchange="onAutoIntervalChange()" title="自动刷新间隔">
+    <option value="0">手动刷新</option>
+    <option value="10">🔄 10秒</option>
+    <option value="30">🔄 30秒</option>
+    <option value="60">🔄 60秒</option>
+  </select>
+  <button id="refreshBtn" class="tb-btn" onclick="refreshPrices()" title="立即刷新行情">⚡ 刷新</button>
+  <button id="editBtn" class="tb-btn" onclick="toggleEdit()">✏️ 编辑</button>
+</div>
 
 <div class="header">
   <h1>📊 发财潇洒哥 · 止损位速查</h1>
@@ -126,12 +154,13 @@ const DEFAULTS = {
     {point:'有色试探',mapping:'有色金属ETF 3.6%轻仓，加仓①1.82-1.84(5%) 加仓②1.77-1.79(8%)，止损1.80',css:'orange'},
     {point:'结构市不变',mapping:'央企创新(涨) vs 科技(跌)，杠铃策略继续持有'},
   ],
-  footer: '📊 发财潇洒哥 · 2026-08-05 · 基于 8/5 持仓截图更新<br><span style="font-size:10px;">止损位仅供参考，请根据自身风险承受能力调整。市场有风险，投资需谨慎。</span>'
+  footer: '📊 发财潇洒哥 · 2026-08-05 · 基于 8/5 持仓截图更新<br><span style="font-size:10px">止损位仅供参考，请根据自身风险承受能力调整。市场有风险，投资需谨慎。</span>'
 };
 
-// ===== 数据 =====
+// ===== 数据管理 =====
 let editMode = false;
 let date, subtitle, holdings, focusCards, strategy, footer;
+let prevPrices = {}; // 记录上次价格，用于涨跌闪烁
 
 function ld(k,d){ try{ const s=localStorage.getItem('pf_'+k); return s?JSON.parse(s):JSON.parse(JSON.stringify(d)); }catch(e){ return JSON.parse(JSON.stringify(d)); } }
 function sv(k,v){ localStorage.setItem('pf_'+k, JSON.stringify(v)); }
@@ -150,7 +179,10 @@ function toggleEdit(){
   editMode = !editMode;
   document.body.classList.toggle('edit-mode', editMode);
   document.getElementById('editBtn').textContent = editMode ? '✅ 保存' : '✏️ 编辑';
-  if(editMode) saveAll();
+  document.getElementById('editBtn').classList.toggle('active', editMode);
+  if(!editMode) { saveAll(); loadAll(); }
+  // 编辑模式下暂停自动刷新
+  if(editMode) stopAutoRefresh();
   render();
 }
 
@@ -190,11 +222,140 @@ function addStrategyRow(){
 
 function ed(f,i,sf){ return editMode?` contenteditable="true" class="editable" onblur="upd('${f}',${i},'${sf}',this)" oninput="upd('${f}',${i},'${sf}',this)"`:''; }
 
+// ===== 实时行情 =====
+let autoTimer = null;
+
+// 股票代码 → 东方财富 secid（沪市 1.xxx，深市 0.xxx）
+function getSecid(code){
+  return (code.charAt(0)==='6'||code.charAt(0)==='5'||code.charAt(0)==='9') ? '1.'+code : '0.'+code;
+}
+
+// 判断是否在A股交易时间
+function isMarketOpen(){
+  const now = new Date();
+  const day = now.getDay();
+  if(day===0||day===6) return false; // 周末
+  const h = now.getHours(), m = now.getMinutes();
+  const t = h*60+m;
+  return (t>=570&&t<690)||(t>=780&&t<900); // 9:30-11:30, 13:00-15:00
+}
+
+function getMarketStatus(){
+  if(isMarketOpen()) return {text:'🟢 交易中',cls:'live'};
+  const now = new Date();
+  if(now.getDay()===0||now.getDay()===6) return {text:'⚫ 休市',cls:'idle'};
+  const t = now.getHours()*60+now.getMinutes();
+  if(t<570) return {text:'⚫ 盘前',cls:'idle'};
+  if(t<780) return {text:'⚫ 午休',cls:'idle'};
+  return {text:'⚫ 已收盘',cls:'idle'};
+}
+
+function updateStatusDot(cls){
+  document.getElementById('updateDot').className = cls;
+}
+
+async function refreshPrices(){
+  if(editMode) return;
+  const btn = document.getElementById('refreshBtn');
+  btn.classList.add('spin');
+  btn.textContent = '⏳';
+  updateStatusDot('idle');
+
+  try {
+    const secids = holdings.map(h => getSecid(h.code)).join(',');
+    // 东方财富实时行情 API（f2=现价, f3=涨跌幅, f12=代码）
+    const url = `https://push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&invt=2&fields=f2,f3,f12&secids=${secids}&_=${Date.now()}`;
+    const resp = await fetch(url, {cache:'no-store'});
+    const json = await resp.json();
+    if(!json.data||!json.data.diff) { updateStatus(false); return; }
+
+    const map = {};
+    json.data.diff.forEach(item => {
+      map[item.f12] = { price: item.f2, changePct: item.f3 };
+    });
+
+    let updated = 0;
+    holdings.forEach((h,i) => {
+      const q = map[h.code];
+      if(!q||!q.price||q.price<=0) return;
+      // fltt=2 返回的价格单位是分，需除100
+      let newPrice = q.price;
+      if(newPrice > h.price * 50) newPrice = newPrice / 100;
+      if(newPrice <= 0) return;
+
+      // 计算股数（用当前市值和现价反推）
+      const oldPrice = h.price || newPrice;
+      const oldMkv = h.mkv || 0;
+      const shares = oldPrice > 0 ? oldMkv / oldPrice : 0;
+      if(shares <= 0) return;
+
+      const oldP = prevPrices[h.code] || oldPrice;
+      prevPrices[h.code] = newPrice;
+
+      h.price = parseFloat(newPrice.toFixed(3));
+      h.mkv = Math.round(shares * newPrice);
+      h.pnl = Math.round(shares * (newPrice - h.cost));
+      h.pnlPct = h.cost > 0 ? parseFloat(((newPrice/h.cost - 1)*100).toFixed(1)) : 0;
+      updated++;
+    });
+
+    if(updated > 0){
+      saveAll();
+      render();
+      updateStatus(true);
+    }
+  } catch(e){
+    console.error('行情获取失败', e);
+    updateStatus(false);
+  }
+
+  btn.classList.remove('spin');
+  btn.textContent = '⚡ 刷新';
+}
+
+function updateStatus(success){
+  const now = new Date();
+  const ts = now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0')+':'+now.getSeconds().toString().padStart(2,'0');
+  document.getElementById('updateTime').textContent = ts;
+  if(success){
+    updateStatusDot(isMarketOpen()?'live':'idle');
+  } else {
+    updateStatusDot('idle');
+  }
+}
+
+function onAutoIntervalChange(){
+  const val = parseInt(document.getElementById('autoInterval').value);
+  stopAutoRefresh();
+  if(val>0) startAutoRefresh(val);
+}
+
+function startAutoRefresh(seconds){
+  stopAutoRefresh();
+  autoTimer = setInterval(refreshPrices, seconds*1000);
+  localStorage.setItem('pf_autoInterval', seconds);
+}
+
+function stopAutoRefresh(){
+  if(autoTimer){ clearInterval(autoTimer); autoTimer=null; }
+  localStorage.removeItem('pf_autoInterval');
+}
+
+// 恢复自动刷新状态
+function resumeAutoRefresh(){
+  const sec = parseInt(localStorage.getItem('pf_autoInterval'));
+  if(sec>0){
+    document.getElementById('autoInterval').value = sec;
+    startAutoRefresh(sec);
+  }
+}
+
 // ===== 渲染 =====
 function render(){
-  // KPI
+  // KPI — 全部动态计算
   const totalMkv = holdings.reduce((s,h)=>s+(h.mkv||0), 0);
   const totalPnl = holdings.reduce((s,h)=>s+(h.pnl||0), 0);
+  const totalCost = holdings.reduce((s,h)=>s+((h.mkv||0)-(h.pnl||0)), 0);
   const winners = holdings.filter(h=>(h.pnl||0)>=0).length;
   const losers = holdings.filter(h=>(h.pnl||0)<0).length;
   const maxLoss = holdings.reduce((m,h)=>Math.min(m, h.pnl||0), 0);
@@ -203,12 +364,13 @@ function render(){
   const maxPctItem = holdings.find(h=>(h.pct||0)===maxPct);
   const maxWin = holdings.reduce((m,h)=>Math.max(m, h.pnl||0), 0);
   const maxWinItem = holdings.find(h=>(h.pnl||0)===maxWin);
+  const totalPnlPct = totalCost>0 ? parseFloat(((totalPnl/totalCost)*100).toFixed(1)) : 0;
 
   document.getElementById('headerSub').textContent = date + ' · ' + subtitle;
   const pnlColor = totalPnl>=0?'var(--red)':'var(--green)';
   document.getElementById('kpiRow').innerHTML = `
     <div class=kpi><div class=l>总市值</div><div class=v>${totalMkv.toLocaleString()}</div><div class=s></div></div>
-    <div class=kpi><div class=l>总盈亏</div><div class=v style=color:${pnlColor}>${(-6768.68).toLocaleString()}</div><div class=s style=color:${pnlColor}>${((-6768.68)/(totalMkv-(-6768.68))*100).toFixed(1)}%</div></div>
+    <div class=kpi><div class=l>总盈亏</div><div class=v style=color:${pnlColor}>${totalPnl>=0?'+':''}${totalPnl.toLocaleString()}</div><div class=s style=color:${pnlColor}>${totalPnlPct>=0?'+':''}${totalPnlPct}%</div></div>
     <div class=kpi><div class=l>盈利 / 亏损</div><div class=v>${winners} <span style=font-size:14px;color:var(--dim)>/</span> ${losers}</div><div class=s></div></div>
     <div class=kpi><div class=l>最大亏损</div><div class=v style=color:var(--red)>${maxLoss.toLocaleString()}</div><div class=s style=color:var(--red)>${maxLossItem?maxLossItem.name:''} ${maxLossItem?maxLossItem.pnlPct+'%':''}</div></div>
     <div class=kpi><div class=l>最大仓位</div><div class=v style=color:var(--orange)>${maxPct}%</div><div class=s style=color:var(--orange)>${maxPctItem?maxPctItem.name:''}</div></div>
@@ -218,6 +380,8 @@ function render(){
   let hh = '';
   holdings.forEach((h,i)=>{
     const cl = (h.pnl||0)>=0 ? 'dn' : 'up';
+    const prevP = prevPrices[h.code];
+    const flashCls = prevP && h.price>prevP ? 'price-flash' : prevP && h.price<prevP ? 'price-flash-red' : '';
     hh += '<tr>';
     if(editMode) hh += `<td><span class="del-row" onclick="delItem('holdings',${i})">×</span><span${ed('holdings',i,'name')}>${h.name}</span></td>`;
     else hh += `<td class="n">${h.name}</td>`;
@@ -225,7 +389,7 @@ function render(){
     hh += `<td style=color:#fff${ed('holdings',i,'mkv')}>${h.mkv.toLocaleString()}</td>`;
     hh += `<td${ed('holdings',i,'pct')}>${h.pct}%</td>`;
     hh += `<td${ed('holdings',i,'cost')}>${h.cost}</td>`;
-    hh += `<td${ed('holdings',i,'price')}>${h.price}</td>`;
+    hh += `<td style=color:#fff class="${flashCls}"${ed('holdings',i,'price')}>${h.price}</td>`;
     hh += `<td class="${cl}"${ed('holdings',i,'pnl')}>${(h.pnl||0)>=0?'+':''}${h.pnl.toLocaleString()}</td>`;
     hh += `<td class="${cl}"${ed('holdings',i,'pnlPct')}>${(h.pnlPct||0)>=0?'+':''}${h.pnlPct}%</td>`;
     hh += `<td style=color:#fff><b${ed('holdings',i,'stop')}>${h.stop}</b></td>`;
@@ -263,7 +427,24 @@ function render(){
   document.getElementById('footerHtml').innerHTML = editMode ? `<span contenteditable="true" class="editable" onblur="footer=this.innerHTML;saveAll()" oninput="footer=this.innerHTML;saveAll()">${footer}</span>` : footer;
 }
 
-render();
+// ===== 启动 =====
+function init(){
+  render();
+  // 页面加载时自动刷新一次
+  refreshPrices().then(() => {
+    // 恢复上次的自动刷新设置
+    resumeAutoRefresh();
+  });
+}
+
+// 页面可见性变化时，重新出现时刷新一次
+document.addEventListener('visibilitychange', ()=>{
+  if(!document.hidden && !editMode){
+    refreshPrices();
+  }
+});
+
+init();
 </script>
 </body>
 </html>
