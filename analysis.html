@@ -177,6 +177,7 @@ const DEFAULTS = {
 };
 
 // ===== 数据管理 =====
+const DATA_VERSION = 3; // 每次修改 DEFAULTS 时 +1，自动清除旧缓存
 let editMode = false;
 let date, subtitle, watchlist, holdings, focusCards, strategy, footer;
 let prevPrices = {}; // 记录上次价格，用于涨跌闪烁
@@ -185,6 +186,13 @@ function ld(k,d){ try{ const s=localStorage.getItem('pf_'+k); return s?JSON.pars
 function sv(k,v){ localStorage.setItem('pf_'+k, JSON.stringify(v)); }
 
 function loadAll(){
+  // 版本号变了？清空 localStorage，用最新 DEFAULTS
+  const storedVer = parseInt(localStorage.getItem('pf_version')) || 0;
+  if (storedVer < DATA_VERSION) {
+    const keys = ['date','subtitle','watchlist','holdings','focusCards','strategy','footer'];
+    keys.forEach(k => localStorage.removeItem('pf_'+k));
+    localStorage.setItem('pf_version', DATA_VERSION);
+  }
   date = ld('date', DEFAULTS.date);
   subtitle = ld('subtitle', DEFAULTS.subtitle);
   watchlist = ld('watchlist', DEFAULTS.watchlist);
